@@ -5,6 +5,8 @@ import Partner2 from '../assets/partnerLp2.png';
 import Partner3 from '../assets/partnerLp3.png';
 import Partner4 from '../assets/partnerLp4.png';
 import Partner5 from '../assets/partnerLp5.png';
+import Partner5 from '../assets/partnerLp6.png';
+
 type PartnerLogo = {
   name: string;
   src: string;
