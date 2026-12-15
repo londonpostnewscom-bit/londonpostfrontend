@@ -5,7 +5,7 @@ import Partner2 from '../assets/partnerLp2.png';
 import Partner3 from '../assets/partnerLp3.png';
 import Partner4 from '../assets/partnerLp4.png';
 import Partner5 from '../assets/partnerLp5.png';
-import Partner5 from '../assets/partnerLp6.png';
+import Partner6 from '../assets/partnerLp6.png'; 
 
 type PartnerLogo = {
   name: string;
@@ -19,12 +19,14 @@ const partners: PartnerLogo[] = [
   { name: 'Partner 3', src: Partner3, className: 'h-16 w-auto md:h-20' },
    { name: 'Partner 4', src: Partner4, className: 'h-16 w-auto md:h-20' },
    { name: 'Partner 5', src: Partner5, className: 'h-16 w-auto md:h-20' },
+  { name: 'Partner 6', src: Partner6, className: 'h-16 w-auto md:h-20' },
 
   { name: 'Partner 1 Repeat', src: Partner1, className: 'h-12 w-auto md:h-14' },
   { name: 'Partner 2 Repeat', src: Partner2, className: 'h-14 w-auto md:h-16' },
   { name: 'Partner 3 Repeat', src: Partner3, className: 'h-16 w-auto md:h-20' },
   { name: 'Partner 4 Repeat', src: Partner4, className: 'h-16 w-auto md:h-20' },
   { name: 'Partner 5 Repeat', src: Partner5, className: 'h-16 w-auto md:h-20' },
+  { name: 'Partner 6 Repeat', src: Partner6, className: 'h-16 w-auto md:h-20' },
 ];
 
 function LogoCard({ logo }: { logo: PartnerLogo }) {
