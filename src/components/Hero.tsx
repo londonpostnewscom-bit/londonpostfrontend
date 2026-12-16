@@ -1,7 +1,5 @@
 
 
-
-
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cld } from '../utils/Cloudinary';
@@ -109,8 +107,8 @@ export function Hero({ worldArticles }: { worldArticles?: any[] } = {}) {
           <Link to={main.link}
             className="group relative block min-h-[340px] overflow-hidden rounded-2xl bg-slate-900 shadow-2xl shadow-black/50 ring-1 ring-white/10 sm:min-h-[400px] lg:h-full lg:min-h-0">
             {mainImg && (
-              <img src={cld(mainImg, 1200)} alt={main.title} fetchpriority="high"
-                className="lp-ken absolute inset-0 h-full w-full object-cover" />
+        <img src={cld(mainImg, 1200)} alt={main.title} {...({ fetchpriority: 'high' } as any)}
+  className="lp-ken absolute inset-0 h-full w-full object-cover" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#0c1726] via-[#0c1726]/55 to-transparent" />
 
