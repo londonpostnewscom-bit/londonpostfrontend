@@ -1,5 +1,7 @@
 
 
+
+
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { AdBanner } from '../components/AdBanner';
@@ -9,6 +11,7 @@ import { PaginatedArticles } from '../components/PaginatedArticles';
 import { ArchivedFilter } from '../components/ArchivedFilter';
 import { bucketArticles } from '../utils/articleBuckets';
 import { usePageMeta } from '../utils/usePageMeta';
+import { displayDate } from '../utils/articleTime';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -65,7 +68,7 @@ function apiToArticle(a: any): Article {
     content: a.content || '',
     image: a.imageUrl || a.image || '',
     author: a.author || '',
-    date: a.date || '',
+    date: displayDate(a),
     category: a.category || '',
     region: a.region || '',
     featured: a.isFeatured || a.featured || false,
