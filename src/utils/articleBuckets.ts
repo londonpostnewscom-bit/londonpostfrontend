@@ -10,7 +10,7 @@ const MONTHS: Record<string, number> = {
 // always agrees with server-side ordering, regardless of exact date format.
 export function parseArticleDate(input?: string): Date | null {
   if (!input) return null;
-  const s = input.trim();
+   const s = input.trim().replace(/\s*[·•|]\s*\d{1,2}:\d{2}\s*$/, '');
 
   const native = new Date(s);
   if (!isNaN(native.getTime()) && /\d{4}/.test(s)) return native;
