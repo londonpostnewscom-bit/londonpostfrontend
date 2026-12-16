@@ -11,6 +11,7 @@ import { AuthorAvatar } from '../components/AuthorAvatar';
 import { usePageMeta } from '../utils/usePageMeta';
 import { articleUrl } from '../utils/articleUrl';
 import { parseArticleDate } from '../utils/articleBuckets';
+import { displayDate, newestFirst } from '../utils/articleTime';
 type Tone = 'navy' | 'crimson' | 'gold' | 'lagoon' | 'azure';
 
 const TONE: Record<Tone, {
@@ -52,7 +53,7 @@ type HomeFeedData = {
   uk: Article[]; ep: Article[]; inf: Article[]; intv: Article[];
   vid: any[]; op: Article[]; ca: Article[]; eu: Article[]; ru: Article[];
   dc: Article[]; tash: Article[]; cauc: CaucasusFeed; avi: Article[]; hh: Article[]; kur: Article[]; ng: Article[]; nc: Article[];
-  world: any[];
+  world: any[]; ml: Article[];
 };
 let homeFeedCache: HomeFeedData | null = null;
 let homeFeedInFlight: Promise<HomeFeedData> | null = null;
@@ -65,7 +66,7 @@ function toArticle(a: any): Article {
     content:  a.content || '',
     image:    a.imageUrl || a.image || '',
     author:   a.author || '',
-    date:     a.date || '',
+    date:     displayDate(a),
     category: a.category || '',
     region:   a.region || '',
     featured: a.isFeatured || a.featured || false,
@@ -90,11 +91,18 @@ async function fetchAllHomeFeeds(): Promise<HomeFeedData> {
   if (homeFeedInFlight) return homeFeedInFlight;
 
   homeFeedInFlight = (async () => {
+       const mlPromise = fetch(`${API_URL}/section-articles/section/multi-language`)
+      .then(r => (r.ok ? r.json() : []))
+      .then((rows: any[]) => rows.map(toArticle))
+      .catch(() => [] as Article[]);
     const bundle = await fetchHomeBundle();
     const sections  = bundle?.sections  || {};
     const regions   = bundle?.regions   || {};
     const caucasusR = bundle?.caucasus  || {};
     const buckets   = bundle?.buckets   || {};
+      [sections, regions, caucasusR, buckets].forEach((group: any) =>
+    Object.values(group).forEach((list: any) => Array.isArray(list) && list.sort(newestFirst))
+  );
 
     const mapSec = (key: string) => (sections[key] || []).map(toArticle);
     const mapReg = (key: string) => (regions[key] || []).map(toArticle);
@@ -105,6 +113,7 @@ async function fetchAllHomeFeeds(): Promise<HomeFeedData> {
         if (r.ok) dc = (await r.json()).slice(0, 8).map(toArticle);
       } catch {}
     }
+        const ml = await mlPromise;
     const result: HomeFeedData = {
       
       uk:   mapSec('uk'),
@@ -117,6 +126,7 @@ async function fetchAllHomeFeeds(): Promise<HomeFeedData> {
       eu:   mapReg('europe-home'),
       ru:   mapReg('russia-home'),
       dc,
+      ml,
       tash: mapSec('tashkent'),
       cauc: {
         armenia:    (caucasusR.armenia || []).map(toArticle),
@@ -965,6 +975,119 @@ function DiplomaticCornerSection({ articles }: { articles: Article[] }) {
   );
 }
 
+/* ── Multi Language: compact, filterable cards ── */
+const LANG_TONES: Tone[] = ['navy', 'crimson', 'gold', 'lagoon', 'azure'];
+
+function toneForLang(label: string): Tone {
+  let h = 0;
+  for (const ch of label) h = (h * 31 + (ch.codePointAt(0) || 0)) % 997;
+  return LANG_TONES[h % LANG_TONES.length];
+}
+
+// Category wins if the editor set one (e.g. "Español", "Türkçe"); otherwise
+// we guess from the script. Latin-script languages can't be told apart, so
+// those fall back to "Other" unless Category is filled in.
+function detectLanguageLabel(text: string): string {
+  if (/\p{Script=Hangul}/u.test(text)) return '한국어';
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) return '日本語';
+  if (/\p{Script=Han}/u.test(text)) return '中文';
+  if (/\p{Script=Devanagari}/u.test(text)) return 'हिन्दी';
+  if (/\p{Script=Arabic}/u.test(text)) return 'العربية';
+  return '';
+}
+
+function MultiLanguageCard({ article, lang }: { article: Article; lang: string }) {
+  const t = TONE[toneForLang(lang)];
+  return (
+    <Link
+      to={articleUrl(article)}
+      className={`group flex items-stretch gap-3 rounded-lg border bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-md ${t.border}`}
+    >
+      <div className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-md bg-slate-100 sm:h-[72px] sm:w-[72px]">
+        {article.image ? (
+          <img src={cld(article.image, 200)} alt={article.title} loading="lazy"
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-xl font-black text-slate-300">
+            {article.title.charAt(0)}
+          </div>
+        )}
+        <span className={`absolute inset-x-0 bottom-0 h-[3px] ${t.bg}`} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <div>
+          <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide ${t.text}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${t.bg}`} />
+            {lang}
+          </span>
+          <h3 dir="auto" className="mt-0.5 line-clamp-2 text-[13px] font-bold leading-snug text-ink transition group-hover:text-primary">
+            {article.title}
+          </h3>
+        </div>
+        <p className="mt-1 truncate text-[11px] text-slate-400">{article.author} · {article.date}</p>
+      </div>
+    </Link>
+  );
+}
+
+function MultiLanguageSection({ articles }: { articles: Article[] }) {
+  const [active, setActive] = useState('all');
+
+  const items = useMemo(
+    () => articles.map(a => ({
+      a,
+      lang: (a.category || '').trim() || detectLanguageLabel(`${a.title} ${a.subtitle}`) || 'Other',
+    })),
+    [articles]
+  );
+  const languages = useMemo(() => [...new Set(items.map(i => i.lang))], [items]);
+
+  if (!articles.length) return null;
+
+  const shown = (active === 'all' ? items : items.filter(i => i.lang === active)).slice(0, 9);
+
+  return (
+    <section className="bg-white py-12">
+      <div className="mx-auto max-w-7xl px-4 lg:px-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-base text-white">🌐</span>
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+                <Link to="/section/multi-language" className="transition hover:text-primary">Multi Language</Link>
+              </h2>
+              <p className="text-xs text-slate-500">News and analysis in the languages our readers speak</p>
+            </div>
+          </div>
+          <Link to="/section/multi-language"
+            className="text-[12px] font-bold uppercase tracking-[0.1em] text-ink transition hover:text-accent">
+            All stories →
+          </Link>
+        </div>
+
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {['all', ...languages].map(l => (
+            <button key={l} onClick={() => setActive(l)}
+              className={`shrink-0 rounded-full border px-3 py-1 text-[12px] font-semibold transition ${
+                active === l
+                  ? 'border-ink bg-ink text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+              }`}>
+              {l === 'all' ? 'All' : l}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map(({ a, lang }) => (
+            <MultiLanguageCard key={a.id} article={a} lang={lang} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function sortNewestFirst<T extends { date?: string }>(items: T[]): T[] {
   const maxYear = new Date().getFullYear() + 1;
   const time = (a: T) => {
@@ -1034,6 +1157,7 @@ export function HomePage() {
   const displayKurultai = feed.kur;
   const displayNomadgames = feed.ng;
   const displayNuclear = feed.nc;
+    const displayML = sortNewestFirst(feed.ml);
 
   return (
     <div>
@@ -1062,6 +1186,7 @@ export function HomePage() {
       <HiddenHistoriesSection articles={displayHiddenHistories} />
 
       <DiplomaticCornerSection articles={displayDiplo} />
+        <MultiLanguageSection articles={displayML} />
 
       <PartnersMarquee />
     </div>
