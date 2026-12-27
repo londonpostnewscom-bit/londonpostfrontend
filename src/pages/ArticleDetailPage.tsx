@@ -1,5 +1,4 @@
 
-
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { AdBanner } from '../components/AdBanner';
@@ -33,6 +32,9 @@ function decodeAndStrip(html: string) {
       if (name === 'video-id' && /^[A-Za-z0-9_-]{1,20}$/.test(val)) {
         return ` data-video-id="${val}"`;
       }
+            if (name === 'w' && /^\d{2,3}$/.test(val) && +val >= 10 && +val <= 100) {
+        return ` data-w="${val}"`;
+      }
       return '';
     })
     .replace(/\s*jsaction=["'][^"']*["']/gi, '')
@@ -63,9 +65,23 @@ function SafeHtml({ html, className }: { html: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const root = ref.current;
+       const root = ref.current;
     if (!root) return;
 
+    // Image sizes set in the admin editor. Tablets/desktops only; phones keep the normal layout.
+    if (window.matchMedia('(min-width: 640px)').matches) {
+      root.querySelectorAll<HTMLElement>('[data-w]').forEach((el) => {
+        const w = Number(el.getAttribute('data-w'));
+        if (w < 10 || w > 100) return;
+        el.style.width = `${w}%`;
+        el.style.maxWidth = '100%';
+        if (!el.classList.contains('rte-img-left') && !el.classList.contains('rte-img-right')) {
+          el.style.display = 'block';
+          el.style.marginLeft = 'auto';
+          el.style.marginRight = 'auto';
+        }
+      });
+    }
     root.querySelectorAll<HTMLElement>('.rte-embed-youtube[data-video-id]').forEach((el) => {
       const id = el.getAttribute('data-video-id') || '';
       if (!isValidYouTubeId(id)) { el.remove(); return; }
@@ -209,7 +225,7 @@ function ArticleBlock({ block }: { block: { type: string; value?: string; url?: 
                                         'mx-auto';
 
     return (
-      <figure className={`my-6 ${isFloated ? sizeClass : 'w-full'} ${floatClass}`}>
+      <figure className={`my-4 ${isFloated ? sizeClass : 'w-full'} ${floatClass}`}>
         <img
           src={cld(block.url, isFloated ? 500 : 1200)}
           alt={block.caption || ''}
@@ -648,7 +664,7 @@ const isOldId = isMongoId(param);
 
   return (
     <div>
-      <div className="mx-auto max-w-7xl px-4 py-10 lg:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
         {/*
           ── Layout:
           [share sidebar (hidden on mobile)] | [article content] | [ad banner]
@@ -673,9 +689,9 @@ const isOldId = isMongoId(param);
               it covers the title, meta, and full body, so a copy from
               anywhere in this column gets the short-excerpt + link
               treatment, not just the body text. */}
-          <div ref={contentRef}>
+         <div ref={contentRef} className="[&_.prose-article]:text-[15.5px] [&_.prose-article]:leading-[1.7] [&_.prose-article_p]:mb-3 [&_.prose-article_p]:text-[15.5px] [&_.prose-article_p]:leading-[1.7] [&_.prose-article_li]:text-[15.5px] [&_.prose-article_h2]:mt-5 [&_.prose-article_h2]:text-xl [&_.prose-article_h3]:mt-4 [&_.prose-article_h3]:text-lg">
             {/* Back button row */}
-            <div className="mb-6 flex flex-wrap items-center gap-3">
+            <div className="mb-3 flex flex-wrap items-center gap-3">
               <button onClick={() => navigate(-1)}
                 className="inline-flex flex-shrink-0 items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-primary hover:text-primary">
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -699,15 +715,16 @@ const isOldId = isMongoId(param);
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen />
               </div>
-                     ) : article.imageUrl && (
-              <div className="mb-8">
-                <div className="overflow-hidden rounded-2xl shadow-sm">
-                  <img src={cld(article.imageUrl, 1200)} alt={article.title}
-                    className="w-full object-cover"
-                    style={{ maxHeight: '460px', minHeight: '260px' }} />
+                           ) : article.imageUrl && (
+              <div className="mx-auto mb-4 w-full max-w-[340px] sm:float-left sm:mx-0 sm:mb-3 sm:mr-5 sm:w-[280px] lg:w-[320px]">
+                <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-100 shadow-sm ring-1 ring-slate-200">
+                  <img src={cld(article.imageUrl, 160)} alt="" aria-hidden="true"
+                    className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-xl" />
+                  <img src={cld(article.imageUrl, 700)} alt={article.title}
+                    className="relative h-full w-full object-contain" />
                 </div>
                 {article.imageCredit?.trim() && (
-                  <p className="mt-2 text-right text-xs italic text-slate-500">
+                  <p className="mt-1.5 text-center text-xs italic text-slate-500">
                     Photo: {article.imageCredit.trim()}
                   </p>
                 )}
@@ -718,11 +735,11 @@ const isOldId = isMongoId(param);
               {article.category || article.section || ''}
             </div>
 
-                        <h1 dir="auto" className="mt-4 text-3xl font-black leading-tight text-ink lg:text-4xl">
+                        <h1 dir="auto" className="mt-3 text-2xl font-black leading-tight text-ink lg:text-[1.9rem]">
               {article.title}
             </h1>
 
-                       {article.subtitle && <p dir="auto" className="mt-3 text-lg text-slate-600">{article.subtitle}</p>}
+                       {article.subtitle && <p dir="auto" className="mt-2 text-base text-slate-600">{article.subtitle}</p>}
 
             {/* Byline — author photo only shows for Opinion articles, since
                 that's the only place author photos are used across the site
@@ -751,7 +768,7 @@ const isOldId = isMongoId(param);
               </div>
             </div>
 
-            <hr className="my-8 border-slate-100" />
+    <hr className="clear-both my-5 border-slate-100" />
 
             {/* ── Mobile-only ad — placed right at the top of the article
                 body, directly below the byline. This is the spot most news
