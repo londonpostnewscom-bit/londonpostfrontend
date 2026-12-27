@@ -273,12 +273,37 @@ function plainTextToParagraphs(text: string): string {
   return lines.filter(l => l !== '').map(l => `<p>${escapeHtml(l)}</p>`).join('');
 }
 
+const MIN_W = 10;
+
+// Every top-level image/figure in the editor (an <img> inside a <figure> is skipped).
+function imageTargets(root: ParentNode): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('figure, img'))
+    .filter(el => !(el.tagName === 'IMG' && el.closest('figure')));
+}
+
+// Width is stored as a plain number in data-w (% of the article column),
+// because the public page strips inline styles but reads data-w.
+function setWidth(el: HTMLElement, pct: number) {
+  el.style.width = `${pct}%`;
+  el.style.maxWidth = '100%';
+  el.setAttribute('data-w', String(pct));
+}
+
+const HANDLES: { k: string; dir: 1 | -1; x: 0 | 1; y: 0 | 1; cur: string }[] = [
+  { k: 'nw', dir: -1, x: 0, y: 0, cur: 'nwse-resize' },
+  { k: 'ne', dir: 1,  x: 1, y: 0, cur: 'nesw-resize' },
+  { k: 'sw', dir: -1, x: 0, y: 1, cur: 'nesw-resize' },
+  { k: 'se', dir: 1,  x: 1, y: 1, cur: 'nwse-resize' },
+];
+const PRESETS: [string, number][] = [['S', 30], ['M', 50], ['L', 75], ['Full', 100]];
+
 export function RichTextEditor({ value, onChange, placeholder }: {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
 }) {
   const { admin } = useAdminAuth();
+  const wrapRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -288,16 +313,52 @@ export function RichTextEditor({ value, onChange, placeholder }: {
 
   const activeImgRef = useRef<HTMLImageElement | null>(null);
   const activeFigureRef = useRef<HTMLElement | null>(null);
-  const [imgToolbarPos, setImgToolbarPos] = useState<{ top: number; left: number } | null>(null);
+  const dragRef = useRef<{ x: number; w: number; dir: 1 | -1; mult: number } | null>(null);
+  const [imgBox, setImgBox] = useState<{ top: number; left: number; w: number; h: number } | null>(null);
 
-  // Floating selection toolbar — appears directly above whatever text is
-  // currently highlighted, anywhere in the article body.
+  // Floating selection toolbar — appears above highlighted text.
   const [selToolbarPos, setSelToolbarPos] = useState<{ top: number; left: number } | null>(null);
 
   useEffect(() => {
-    if (editorRef.current && !editorRef.current.innerHTML && value) {
-      editorRef.current.innerHTML = sanitizeHtml(value);
+    const ed = editorRef.current;
+    if (ed && !ed.innerHTML && value) {
+      // Remember saved image widths, then restore them after sanitizing.
+      const widths = imageTargets(new DOMParser().parseFromString(value, 'text/html').body)
+        .map(el => Number(el.getAttribute('data-w')) || 0);
+      ed.innerHTML = sanitizeHtml(value);
+      imageTargets(ed).forEach((el, i) => {
+        const w = widths[i];
+        if (w >= MIN_W && w <= 100) setWidth(el, w);
+      });
     }
+  }, []);
+
+  const placeOverlay = () => {
+    const target = activeFigureRef.current || activeImgRef.current;
+    const ed = editorRef.current;
+    if (!target || !ed || !ed.contains(target)) { setImgBox(null); return; }
+    const r = target.getBoundingClientRect();
+    const p = ed.getBoundingClientRect();
+    setImgBox({ top: r.top - p.top, left: r.left - p.left, w: r.width, h: r.height });
+  };
+
+  const clearImgSelection = () => {
+    activeFigureRef.current = null;
+    activeImgRef.current = null;
+    setImgBox(null);
+  };
+
+  useEffect(() => {
+    const onResize = () => placeOverlay();
+    const onDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) clearImgSelection();
+    };
+    window.addEventListener('resize', onResize);
+    document.addEventListener('pointerdown', onDown);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('pointerdown', onDown);
+    };
   }, []);
 
   const saveSelection = () => {
@@ -480,25 +541,55 @@ export function RichTextEditor({ value, onChange, placeholder }: {
     const figure = target.closest('figure') as HTMLElement | null;
 
     if (figure && editorRef.current?.contains(figure)) {
-      const rect = figure.getBoundingClientRect();
-      const parentRect = editorRef.current!.getBoundingClientRect();
       activeFigureRef.current = figure;
       activeImgRef.current = figure.querySelector('img');
-      setImgToolbarPos({ top: rect.top - parentRect.top - 36, left: rect.left - parentRect.left });
+      placeOverlay();
       return;
     }
 
     if (target.tagName === 'IMG') {
-      const rect = target.getBoundingClientRect();
-      const parentRect = editorRef.current!.getBoundingClientRect();
       activeFigureRef.current = null;
       activeImgRef.current = target as HTMLImageElement;
-      setImgToolbarPos({ top: rect.top - parentRect.top - 36, left: rect.left - parentRect.left });
+      placeOverlay();
     } else {
-      activeFigureRef.current = null;
-      activeImgRef.current = null;
-      setImgToolbarPos(null);
+      clearImgSelection();
     }
+  };
+
+  /* ── Canva-style resize: drag a corner, or use S / M / L / Full ── */
+  const applyWidth = (pct: number) => {
+    const target = activeFigureRef.current || activeImgRef.current;
+    if (!target) return;
+    setWidth(target, Math.min(100, Math.max(MIN_W, Math.round(pct))));
+    placeOverlay();
+  };
+
+  const presetWidth = (pct: number) => { applyWidth(pct); handleInput(); };
+
+  const startResize = (e: React.PointerEvent, dir: 1 | -1) => {
+    const target = activeFigureRef.current || activeImgRef.current;
+    if (!target) return;
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const floated = target.classList.contains('rte-img-left') || target.classList.contains('rte-img-right');
+    dragRef.current = { x: e.clientX, w: target.getBoundingClientRect().width, dir, mult: floated ? 1 : 2 };
+  };
+
+  const moveResize = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    const ed = editorRef.current;
+    if (!d || !ed) return;
+    const columnW = ed.clientWidth - 32; // editor has px-4 padding
+    const px = d.w + (e.clientX - d.x) * d.dir * d.mult;
+    applyWidth((px / columnW) * 100);
+  };
+
+  const endResize = (e: React.PointerEvent) => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    handleInput();
   };
 
   const handleReplaceClick = () => {
@@ -524,8 +615,7 @@ export function RichTextEditor({ value, onChange, placeholder }: {
       window.alert(err.message || 'Could not upload that image. Please try again.');
     } finally {
       setUploadingReplace(false);
-      setImgToolbarPos(null);
-      activeImgRef.current = null;
+      clearImgSelection();
     }
   };
 
@@ -535,9 +625,7 @@ export function RichTextEditor({ value, onChange, placeholder }: {
     } else {
       activeImgRef.current?.remove();
     }
-    activeImgRef.current = null;
-    activeFigureRef.current = null;
-    setImgToolbarPos(null);
+    clearImgSelection();
     handleInput();
   };
 
@@ -547,6 +635,7 @@ export function RichTextEditor({ value, onChange, placeholder }: {
     target.classList.remove('rte-img-left', 'rte-img-center', 'rte-img-right');
     target.classList.add(align === 'left' ? 'rte-img-left' : align === 'right' ? 'rte-img-right' : 'rte-img-center');
     handleInput();
+    placeOverlay();
   };
 
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -589,8 +678,9 @@ export function RichTextEditor({ value, onChange, placeholder }: {
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 focus-within:border-red-400 focus-within:ring-1 focus-within:ring-red-400">
-      <div className="flex flex-wrap gap-0.5 border-b border-gray-100 bg-gray-50 p-1.5">
+    <div ref={wrapRef} className="[overflow:clip] rounded-xl border border-gray-200 focus-within:border-red-400 focus-within:ring-1 focus-within:ring-red-400">
+      {/* Sticky toolbar: stays pinned at the top of the visible area while you scroll through a long article */}
+      <div className="sticky top-0 z-30 flex flex-wrap gap-0.5 rounded-t-xl border-b border-gray-200 bg-gray-50/95 p-1.5 shadow-sm backdrop-blur">
         {TOOLS.map((t) => (
           <button
             key={t.cmd}
@@ -633,7 +723,7 @@ export function RichTextEditor({ value, onChange, placeholder }: {
           contentEditable
           suppressContentEditableWarning
           dir="auto"
-          onInput={handleInput}
+          onInput={() => { clearImgSelection(); handleInput(); }}
           onBlur={() => { handleInput(); saveSelection(); setSelToolbarPos(null); }}
           onMouseUp={() => { saveSelection(); updateSelectionToolbar(); }}
           onKeyUp={() => { saveSelection(); updateSelectionToolbar(); }}
@@ -707,48 +797,56 @@ export function RichTextEditor({ value, onChange, placeholder }: {
           </div>
         )}
 
-        {imgToolbarPos && (
-          <div
-            className="absolute z-10 flex gap-1 rounded-lg border border-gray-200 bg-white px-1.5 py-1 shadow-md"
-            style={{ top: imgToolbarPos.top, left: imgToolbarPos.left }}
-          >
-            <button
-              onClick={() => handleAlignImage('left')}
-              title="Align left — smaller image, text wraps around it on the right"
-              className="rounded px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+        {/* Selected image: outline + 4 drag handles (like Canva) */}
+        {imgBox && (
+          <>
+            <div
+              className="pointer-events-none absolute z-10 rounded-md ring-2 ring-indigo-500"
+              style={{ top: imgBox.top, left: imgBox.left, width: imgBox.w, height: imgBox.h }}
+            />
+            {HANDLES.map(h => (
+              <span
+                key={h.k}
+                onPointerDown={(e) => startResize(e, h.dir)}
+                onPointerMove={moveResize}
+                onPointerUp={endResize}
+                onPointerCancel={endResize}
+                className="absolute z-20 h-3.5 w-3.5 rounded-full border-2 border-indigo-500 bg-white shadow"
+                style={{
+                  top: imgBox.top + (h.y ? imgBox.h : 0) - 7,
+                  left: imgBox.left + (h.x ? imgBox.w : 0) - 7,
+                  cursor: h.cur,
+                  touchAction: 'none',
+                }}
+              />
+            ))}
+
+            <div
+              className="absolute z-20 flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 bg-white px-1.5 py-1 shadow-md"
+              style={{ top: Math.max(4, imgBox.top - 40), left: Math.max(0, imgBox.left) }}
             >
-              ⬅ Left
-            </button>
-            <button
-              onClick={() => handleAlignImage('center')}
-              title="Center — full width, no text wrap"
-              className="rounded px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-            >
-              ⬛ Center
-            </button>
-            <button
-              onClick={() => handleAlignImage('right')}
-              title="Align right — smaller image, text wraps around it on the left"
-              className="rounded px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-            >
-              Right ➡
-            </button>
-            <span className="mx-0.5 w-px self-stretch bg-gray-200" />
-            <button
-              onClick={handleReplaceClick}
-              disabled={uploadingReplace}
-              className="rounded px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
-            >
-              {uploadingReplace ? 'Uploading…' : 'Replace'}
-            </button>
-            <button
-              onClick={handleRemoveImage}
-              disabled={uploadingReplace}
-              className="rounded px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
-            >
-              Remove
-            </button>
-          </div>
+              <button onClick={() => handleAlignImage('left')} title="Align left — text wraps on the right"
+                className="rounded px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50">⬅ Left</button>
+              <button onClick={() => handleAlignImage('center')} title="Center"
+                className="rounded px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50">⬛ Center</button>
+              <button onClick={() => handleAlignImage('right')} title="Align right — text wraps on the left"
+                className="rounded px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50">Right ➡</button>
+              <span className="mx-0.5 w-px self-stretch bg-gray-200" />
+              {PRESETS.map(([label, pct]) => (
+                <button key={label} onClick={() => presetWidth(pct)} title={`${pct}% of the article width`}
+                  className="rounded px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-indigo-50 hover:text-indigo-700">{label}</button>
+              ))}
+              <span className="mx-0.5 w-px self-stretch bg-gray-200" />
+              <button onClick={handleReplaceClick} disabled={uploadingReplace}
+                className="rounded px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 disabled:opacity-50">
+                {uploadingReplace ? 'Uploading…' : 'Replace'}
+              </button>
+              <button onClick={handleRemoveImage} disabled={uploadingReplace}
+                className="rounded px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">
+                Remove
+              </button>
+            </div>
+          </>
         )}
       </div>
     </div>
