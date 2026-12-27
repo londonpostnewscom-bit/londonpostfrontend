@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { navigation, regionMenus } from '../data/siteData';
-import { CloseIcon, MenuIcon } from './Icons';
+import { CloseIcon, MenuIcon, SearchIcon } from './Icons';
 import { SearchBox } from './SearchBox';
 import logo1 from '../assets/londonpost.png';
 import { SocialLinks } from './SocialLinks';
@@ -10,7 +10,7 @@ import { DropdownPanel } from './DropdownPanel';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 type DropdownItem = { name: string; slug: string };
- 
+
 type NavItem = {
   name: string;
   slug: string;
@@ -42,10 +42,12 @@ function LivePodcastLink({
   to,
   mobile = false,
   onClick,
+  compact = false,
 }: {
   to: string;
   mobile?: boolean;
   onClick?: () => void;
+  compact?: boolean;
 }) {
   if (mobile) {
     return (
@@ -72,10 +74,10 @@ function LivePodcastLink({
   }
 
   return (
-    <Link
+       <Link
       to={to}
       onClick={onClick}
-      className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-50 via-white to-orange-50 px-5 py-3 font-semibold text-slate-900 shadow-[0_10px_26px_rgba(245,158,11,0.14)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(245,158,11,0.2)]"
+      className={`group relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-50 via-white to-orange-50 font-semibold text-slate-900 shadow-[0_10px_26px_rgba(245,158,11,0.14)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(245,158,11,0.2)] ${compact ? 'px-3.5 py-1.5 text-sm' : 'px-5 py-3'}`}
     >
       <span className="absolute inset-0 opacity-70 [background:linear-gradient(110deg,transparent,rgba(245,158,11,0.14),transparent)] [background-size:220%_100%] group-hover:animate-[lpShine_1.8s_linear_infinite]" />
       <span className="relative flex items-center gap-3">
@@ -201,6 +203,20 @@ function MobileAccordionItem({
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(prev => (prev ? y > 30 : y > 90));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => { if (!scrolled) setSearchOpen(false); }, [scrolled]);
   const [activeDropdown, setActiveDropdown] = useState<NavItem | null>(null);
   const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({});
   const [showCallbackModal, setShowCallbackModal] = useState(false);
@@ -451,9 +467,10 @@ export function Header() {
           }
         `}
       </style>
-
-      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+      <header className="contents">
+        <div className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 lg:static lg:border-b-0" ></div>
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-1.5 sm:px-5 lg:px-6 xl:px-8">
+
           <div className="flex-shrink-0">
             {/* FIXED: was a plain <a href="/">, which forces a full browser
                 reload (and wipes the HomePage in-memory cache) every time
@@ -520,11 +537,16 @@ export function Header() {
           </button>
         </div>
 
+
         <div
-          className="relative hidden border-t border-slate-200 lg:block"
+          className="relative z-50 hidden border-y border-slate-200 bg-white/95 backdrop-blur lg:sticky lg:top-0 lg:block"
           onMouseLeave={() => setActiveDropdown(null)}
         >
           <nav className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-6 py-2 xl:px-8">
+                       <Link to="/" aria-label="Home"
+              className={`hidden shrink-0 overflow-hidden transition-all duration-300 xl:block ${scrolled ? 'max-w-[130px] opacity-100' : 'pointer-events-none -mr-3 max-w-0 opacity-0'}`}>
+              <img src={logo1} alt="LondonPost" className="h-7 w-auto max-w-none object-contain" />
+            </Link>
             {desktopNavItems.map((item) => {
               const hasDropdown = !!item.children?.length;
               const isActive = activeDropdown?.name === item.name;
@@ -537,7 +559,7 @@ export function Header() {
                     className="shrink-0"
                     onMouseEnter={() => setActiveDropdown(null)}
                   >
-                    <LivePodcastLink to={item.slug} />
+                  <LivePodcastLink to={item.slug} compact={scrolled} />
                   </div>
                 );
               }
@@ -567,7 +589,23 @@ export function Header() {
                 </Link>
               );
             })}
+                      <div className={`flex shrink-0 items-center gap-2 overflow-hidden transition-all duration-300 ${scrolled ? 'max-w-[260px] opacity-100' : 'pointer-events-none -ml-3 max-w-0 opacity-0'}`}>
+              <button type="button" aria-label="Search" onClick={() => setSearchOpen(o => !o)}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition hover:border-red-500 hover:text-red-500">
+                {searchOpen ? <CloseIcon /> : <SearchIcon className="h-4 w-4" />}
+              </button>
+              <button type="button" onClick={openCallbackModal}
+                className="hidden whitespace-nowrap rounded-full bg-blue-800 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-red-600 xl:inline-flex">
+                Request
+              </button>
+            </div>
           </nav>
+
+          {scrolled && searchOpen && (
+            <div className="absolute inset-x-0 top-full border-b border-slate-200 bg-white px-6 py-2.5 shadow-lg xl:px-8">
+              <div className="mx-auto max-w-2xl"><SearchBox variant="mobile" /></div>
+            </div>
+          )}
 
           <DropdownPanel
             open={!!activeDropdown}
