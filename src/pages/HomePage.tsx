@@ -154,25 +154,29 @@ function getYtThumb(videoId: string) {
 }
 
 const DARK_BG = 'bg-ink';
-
 function CenterHeader({
   title, description, action, dark = false, tone = 'crimson', titleTo,
 }: {
   title: string; description?: string; action?: React.ReactNode; dark?: boolean; tone?: Tone; titleTo?: string;
 }) {
   const t = TONE[tone];
+  const line = dark ? 'bg-white/15' : 'bg-slate-300';
   return (
-    <div className="mb-10 text-center">
-      <div className={`mx-auto h-[3px] w-9 rounded-full ${t.tick}`} />
-      <h2 className={`mt-4 text-[1.75rem] font-extrabold tracking-tight lg:text-[2.25rem] ${dark ? 'text-white' : 'text-ink'}`}>
-        {titleTo ? (
-          <Link to={titleTo} className={`group inline-flex items-center gap-2 transition ${t.hoverText}`}>
-            {title}
-            <span className="text-[0.6em] opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100">→</span>
-          </Link>
-        ) : title}
-      </h2>
-      {action && <div className="mt-6">{action}</div>}
+    <div className="mb-4">
+      <div className="flex items-center gap-4">
+        <span className={`h-px flex-1 ${line}`} />
+        <h2 className={`flex items-center gap-2 text-lg font-extrabold tracking-tight sm:text-xl lg:text-[1.4rem] ${dark ? 'text-white' : 'text-ink'}`}>
+          <span className={`h-4 w-[3px] rounded-full ${t.tick}`} />
+          {titleTo ? (
+            <Link to={titleTo} className={`group inline-flex items-center gap-2 transition ${t.hoverText}`}>
+              {title}
+              <span className="text-[0.6em] opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100">→</span>
+            </Link>
+          ) : title}
+        </h2>
+        <span className={`h-px flex-1 ${line}`} />
+      </div>
+      {action && <div className="mt-3 text-center">{action}</div>}
     </div>
   );
 }
@@ -184,10 +188,10 @@ function SideHeader({
 }) {
   const t = TONE[tone];
   return (
-    <div className={`mb-10 flex flex-wrap items-end justify-between gap-4 border-b pb-6 ${dark ? 'border-white/10' : 'border-slate-200'}`}>
-      <div className="flex items-center gap-3">
-        <span className={`h-9 w-[3px] rounded-full ${t.tick}`} />
-        <h2 className={`text-[1.9rem] font-extrabold tracking-tight lg:text-4xl ${dark ? 'text-white' : 'text-ink'}`}>
+    <div className={`mb-4 flex flex-wrap items-end justify-between gap-3 border-b pb-3 ${dark ? 'border-white/10' : 'border-slate-200'}`}>
+      <div className="flex items-center gap-2.5">
+        <span className={`h-5 w-[3px] rounded-full ${t.tick}`} />
+        <h2 className={`text-xl font-extrabold tracking-tight lg:text-2xl ${dark ? 'text-white' : 'text-ink'}`}>
           {titleTo ? (
             <Link to={titleTo} className={`group inline-flex items-center gap-2 transition ${t.hoverText}`}>
               {title}
@@ -200,6 +204,7 @@ function SideHeader({
     </div>
   );
 }
+
 
 function CategoryTag({ category, dark = false, tone = 'crimson' }: { category?: string; dark?: boolean; tone?: Tone }) {
   if (!category) return null;
@@ -233,13 +238,13 @@ function ArrowCarousel({ items, renderCard, tone = 'crimson' }: { items: any[]; 
   const shown = items.slice(page * perPage, (page + 1) * perPage);
   return (
     <div>
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {shown.map((item, i) => <div key={i}>{renderCard(item)}</div>)}
       </div>
       {items.length > perPage && (
-        <div className="mt-10 flex items-center justify-center gap-4">
+        <div className="mt-5 flex items-center justify-center gap-4">
           <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
-            className={`flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-lg text-slate-400 transition ${t.hoverBorder} ${t.hoverText} disabled:cursor-not-allowed disabled:opacity-30`}>←</button>
+            className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/15 text-lg text-slate-400 transition ${t.hoverBorder} ${t.hoverText} disabled:cursor-not-allowed disabled:opacity-30`}>←</button>
           <div className="flex gap-2">
             {Array.from({ length: maxPage + 1 }).map((_, i) => (
               <button key={i} onClick={() => setPage(i)}
@@ -247,13 +252,12 @@ function ArrowCarousel({ items, renderCard, tone = 'crimson' }: { items: any[]; 
             ))}
           </div>
           <button onClick={() => setPage(p => Math.min(maxPage, p + 1))} disabled={page === maxPage}
-            className={`flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-lg text-slate-400 transition ${t.hoverBorder} ${t.hoverText} disabled:cursor-not-allowed disabled:opacity-30`}>→</button>
+            className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/15 text-lg text-slate-400 transition ${t.hoverBorder} ${t.hoverText} disabled:cursor-not-allowed disabled:opacity-30`}>→</button>
         </div>
       )}
     </div>
   );
 }
-
 function ListRow({
   article, tone = 'crimson', dark = false, index, showThumb = true, divider = true,
 }: {
@@ -262,24 +266,24 @@ function ListRow({
   const t = TONE[tone];
   return (
     <Link
-      to={`${articleUrl(article)}`}
-      className={`group flex gap-4 py-4 first:pt-0 last:pb-0 ${divider ? (dark ? 'border-white/10' : 'border-slate-200') : ''} ${divider ? 'border-b last:border-b-0' : ''}`}
+      to={articleUrl(article)}
+      className={`group flex gap-3 py-2.5 first:pt-0 last:pb-0 ${divider ? (dark ? 'border-white/10' : 'border-slate-200') : ''} ${divider ? 'border-b last:border-b-0' : ''}`}
     >
       {typeof index === 'number' && (
-        <span className={`mt-0.5 shrink-0 w-6 text-lg font-extrabold leading-none ${t.textFaint}`}>
+        <span className={`mt-0.5 w-5 shrink-0 text-base font-extrabold leading-none ${t.textFaint}`}>
           {String(index).padStart(2, '0')}
         </span>
       )}
       <div className="min-w-0 flex-1">
         <CategoryTag category={article.category} dark={dark} tone={tone} />
-        <h3 className={`mt-1 line-clamp-2 text-sm font-bold leading-snug transition ${dark ? `text-white ${t.groupHoverText}` : `text-ink ${t.groupHoverText}`}`}>
+        <h3 className={`mt-0.5 line-clamp-2 text-[13px] font-bold leading-snug transition ${dark ? `text-white ${t.groupHoverText}` : `text-ink ${t.groupHoverText}`}`}>
           {article.title}
         </h3>
-        <p className={`mt-1.5 text-xs ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{article.author} · {article.date}</p>
+        <p className={`mt-1 text-[11px] ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{article.author} · {article.date}</p>
       </div>
       {showThumb && article.image && (
-        <div className="h-16 w-20 shrink-0 overflow-hidden rounded-md">
-          <img src={cld(article.image, 300)} alt={article.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+        <div className="h-12 w-16 shrink-0 overflow-hidden rounded-md">
+          <img src={cld(article.image, 240)} alt={article.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
         </div>
       )}
     </Link>
@@ -294,36 +298,35 @@ function LeadHorizontalCard({
   const t = TONE[tone];
   return (
     <Link
-      to={`${articleUrl(article)}`}
+      to={articleUrl(article)}
       className={`group flex flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-md sm:flex-row ${t.border} ${imageSide === 'right' ? 'sm:flex-row-reverse' : ''}`}
     >
       <div className={`relative shrink-0 overflow-hidden ${imageWidth}`}>
         <div className="aspect-[16/10] h-full w-full">
           {article.image
-            ? <img src={cld(article.image, 900)} alt={article.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-            : <div className="h-full min-h-[220px] w-full bg-slate-100" />}
+            ? <img src={cld(article.image, 800)} alt={article.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+            : <div className="h-full min-h-[150px] w-full bg-slate-100" />}
         </div>
         <span className={`absolute top-0 h-full w-1 ${t.bg} ${imageSide === 'right' ? 'right-0' : 'left-0'}`} />
       </div>
-      <div className="flex flex-1 flex-col justify-center p-6 lg:p-8">
+      <div className="flex flex-1 flex-col justify-center p-4 lg:p-5">
         <CategoryTag category={article.category} tone={tone} />
-        <h3 className={`mt-2 font-bold leading-tight text-ink ${big ? 'text-2xl lg:text-[1.75rem]' : 'text-xl'}`}>{article.title}</h3>
-        {article.subtitle && <p className="mt-2.5 text-sm text-slate-500 line-clamp-2">{article.subtitle}</p>}
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">{article.author} · {article.date}</p>
+        <h3 className={`mt-1.5 font-bold leading-snug text-ink ${big ? 'text-lg lg:text-xl' : 'text-base'}`}>{article.title}</h3>
+        {article.subtitle && <p className="mt-1.5 line-clamp-2 text-[13px] text-slate-500">{article.subtitle}</p>}
+        <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{article.author} · {article.date}</p>
       </div>
     </Link>
   );
 }
-
 function Shimmer({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded-lg bg-slate-200/70 ${className}`} />;
 }
 
 function HomeSkeleton() {
   return (
-    <div className="space-y-16 py-12">
+    <div className="space-y-16 py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => <Shimmer key={i} className="h-64 w-full" />)}
         </div>
       </div>
@@ -336,7 +339,7 @@ function HomeSkeleton() {
         </div>
       </div>
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => <Shimmer key={i} className="h-56 w-full" />)}
         </div>
       </div>
@@ -348,13 +351,13 @@ function UKSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   const [lead, ...rest] = articles;
   return (
-    <section className="mx-auto max-w-7xl px-4 py-14 lg:px-6">
+    <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
       <CenterHeader tone="navy" title="United Kingdom" titleTo="/section/uk"
         description="Latest analysis, policy coverage and reporting from the United Kingdom." />
       <div className="grid gap-8 lg:grid-cols-[1.6fr,1fr]">
         <LeadHorizontalCard article={lead} tone="navy" imageWidth="sm:w-1/2" big />
-        <div className="flex flex-col rounded-xl border border-primary/15 bg-white px-6">
-          <p className="border-b border-slate-200 pb-3 pt-5 text-[11px] font-black uppercase tracking-[0.14em] text-primary/60">Also Today</p>
+        <div className="flex flex-col rounded-xl border border-primary/15 bg-white px-4 py-3">
+          <p className="border-b border-slate-200 pb-2 pt-3 text-[11px] font-black uppercase tracking-[0.14em] text-primary/60">Also Today</p>
           <div className="flex-1">
             {rest.slice(0, 3).map(article => (
               <ListRow key={article.id} article={article} tone="navy" />
@@ -362,7 +365,7 @@ function UKSection({ articles }: { articles: Article[] }) {
           </div>
         </div>
       </div>
-      <div className="mt-8">
+      <div className="mt-5">
         <AdBanner identifier="homepage-banner-2" />
       </div>
     </section>
@@ -373,33 +376,33 @@ function EditorsPicksSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   const [top, ...rest] = articles;
   return (
-    <section className="bg-soft py-16">
+    <section className="bg-soft py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader tone="gold" title="Editor's Picks" titleTo="/section/editors-picks"
           description="Hand-selected stories from our editorial team — the most important reads this week." />
         <div className="grid gap-6 xl:grid-cols-[1.35fr,1fr]">
           <Link to={`${articleUrl(top)}`} className="group relative overflow-hidden rounded-xl border border-gold/20 shadow-sm">
-            <div className="aspect-[16/10] overflow-hidden">
+            <div className="h-[240px] w-full overflow-hidden sm:h-[280px] lg:h-full lg:min-h-[320px]">
               {top.image
                 ? <img src={cld(top.image, 1200)} alt={top.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 : <div className="h-full w-full bg-slate-100" />}
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-            <span className="pointer-events-none absolute -right-2 -top-6 select-none font-black text-white/10" style={{ fontSize: '9rem', lineHeight: 1 }}>01</span>
-            <div className="absolute inset-x-0 bottom-0 p-6 lg:p-8">
+            <span className="pointer-events-none absolute -right-2 -top-6 select-none font-black text-white/10" style={{ fontSize: '5rem', lineHeight: 1 }}>01</span>
+            <div className="absolute inset-x-0 bottom-0 p-4 lg:p-5">
               <CategoryTag category={top.category} dark tone="gold" />
-              <h3 className="mt-2 text-2xl font-bold leading-tight text-white lg:text-3xl">{top.title}</h3>
+              <h3 className="mt-2  text-lg font-bold leading-snug text-white lg:text-[1.35rem]">{top.title}</h3>
               {top.subtitle && <p className="mt-2 max-w-lg text-sm text-white/70 line-clamp-2">{top.subtitle}</p>}
               <p className="mt-3 text-xs text-white/50">{top.author} · {top.date}</p>
             </div>
           </Link>
-          <div className="flex flex-col rounded-xl border border-gold/20 bg-white px-6">
+          <div className="flex flex-col rounded-xl border border-gold/20 bg-white px-4 py-3">
             {rest.slice(0, 3).map((article, i) => (
               <ListRow key={article.id} article={article} tone="gold" index={i + 2} />
             ))}
           </div>
         </div>
-        <div className="my-12 grid gap-6 lg:grid-cols-2">
+        <div className="my-6 grid gap-4 lg:grid-cols-2">
           <AdBanner identifier="homepage-banner-3" />
           <AdBanner identifier="homepage-banner-4" />
         </div>
@@ -412,26 +415,26 @@ function InFocusSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   const [lead, ...rest] = articles;
   return (
-    <section className="mx-auto max-w-7xl px-4 py-14 lg:px-6">
+    <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
       <CenterHeader tone="crimson" title="In Focus" titleTo="/section/in-focus"
         description="Deep dives and long-form analysis on the stories that demand closer attention." />
       <div className="grid gap-6 lg:grid-cols-3">
         <Link to={`${articleUrl(lead)}`} className="group relative overflow-hidden rounded-xl border border-accent/15 lg:col-span-2">
-          <div className="aspect-[16/9] overflow-hidden lg:aspect-[16/10]">
+          <div className="h-[240px] w-full overflow-hidden sm:h-[280px] lg:h-full lg:min-h-[320px]">
             {lead.image
               ? <img src={cld(lead.image, 1200)} alt={lead.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
               : <div className="h-full w-full bg-slate-100" />}
           </div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
           <span className="absolute left-6 top-6 rounded-full bg-accent px-3 py-1 text-[10.5px] font-black uppercase tracking-[0.14em] text-white">Dossier</span>
-          <div className="absolute inset-x-0 bottom-0 p-6 lg:p-8">
+          <div className="absolute inset-x-0 bottom-0 p-4 lg:p-5">
             <CategoryTag category={lead.category} dark tone="crimson" />
-            <h3 className="mt-2 text-2xl font-bold leading-tight text-white lg:text-3xl">{lead.title}</h3>
+            <h3 className="mt-2  text-lg font-bold leading-snug text-white lg:text-[1.35rem]">{lead.title}</h3>
             {lead.subtitle && <p className="mt-2 max-w-xl text-sm text-white/70 line-clamp-2">{lead.subtitle}</p>}
             <p className="mt-3 text-xs text-white/50">{lead.author} · {lead.date}</p>
           </div>
         </Link>
-        <div className="flex flex-col justify-between gap-5">
+        <div className="flex flex-col justify-between gap-3">
           {rest.slice(0, 3).map((article, i) => (
             <Link key={article.id} to={`${articleUrl(article)}`}
               className="group flex flex-1 gap-4 rounded-lg border border-accent/10 bg-white p-4 transition hover:border-accent/30 hover:shadow-sm">
@@ -456,21 +459,21 @@ function PlayGlyph({ className = 'h-5 w-5' }: { className?: string }) {
 function InterviewsSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   return (
-    <section className={DARK_BG + ' py-16'}>
+    <section className={DARK_BG + ' py-8'}>
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader dark tone="lagoon" title="Interviews" titleTo="/section/interviews"
           description="In-depth conversations with policymakers, analysts and global voices." />
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {articles.map(article => (
             <Link key={article.id} to={`${articleUrl(article)}`} className="group relative overflow-hidden rounded-xl border border-lagoon/15">
-              <div className="aspect-[3/4] overflow-hidden">
+              <div className="aspect-square overflow-hidden">
                 {article.image
                   ? <img src={cld(article.image, 700)} alt={article.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                   : <div className="h-full w-full bg-slate-800" />}
               </div>
               <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
               <span className="absolute left-4 top-4 font-serif text-4xl leading-none text-lagoon/60">&rdquo;</span>
-              <div className="absolute bottom-0 left-0 right-0 p-5">
+              <div className="absolute bottom-0 left-0 right-0 p-3">
                 <CategoryTag category={article.category} dark tone="lagoon" />
                 <h3 className="mt-2 line-clamp-3 text-sm font-bold leading-snug text-white">{article.title}</h3>
                 <p className="mt-2 text-xs text-lagoon/70">{article.author} · {article.date}</p>
@@ -489,7 +492,7 @@ function VideoSection({ videos }: { videos: any[] }) {
   const featureId = feature._id || feature.id || '';
   const featureThumb = feature.imageUrl || (feature.videoId ? getYtThumb(feature.videoId) : '');
   return (
-    <section className={DARK_BG + ' py-16'}>
+    <section className={DARK_BG + ' py-8'}>
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader dark tone="crimson" title="Watch & Learn" titleTo="/section/video"
           description="Video reports, documentary clips and analysis from our global team."
@@ -501,13 +504,13 @@ function VideoSection({ videos }: { videos: any[] }) {
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent shadow-lg transition group-hover:scale-110">
-                <span className="ml-1 text-white"><PlayGlyph className="h-6 w-6" /></span>
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent shadow-lg transition group-hover:scale-110">
+                <span className="ml-1 text-white"><PlayGlyph className="h-5 w-5" /></span>
               </div>
             </div>
-            <div className="absolute inset-x-0 bottom-0 p-6">
+            <div className="absolute inset-x-0 bottom-0 p-4">
               <span className="rounded bg-accent px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">Featured</span>
-              <h3 className="mt-2 text-xl font-bold text-white">{feature.title}</h3>
+              <h3 className="mt-1.5 text-base font-bold text-white">{feature.title}</h3>
               <p className="mt-1.5 text-xs text-white/50">{feature.author} · {feature.date}</p>
             </div>
           </Link>
@@ -541,7 +544,7 @@ function VideoSection({ videos }: { videos: any[] }) {
 function OpinionSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   return (
-    <section className="bg-soft py-16">
+    <section className="bg-soft py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader tone="gold" title="Opinion" titleTo="/section/opinion"
           description="Perspectives from analysts, contributors and thought leaders."
@@ -549,11 +552,11 @@ function OpinionSection({ articles }: { articles: Article[] }) {
         <div className="mx-auto grid max-w-5xl divide-y divide-slate-200 sm:grid-cols-2 sm:divide-y-0">
           {articles.map((article, i) => (
             <Link key={article.id} to={`${articleUrl(article)}`}
-              className={`group flex gap-4 py-6 sm:px-6 ${i % 2 === 0 ? 'sm:border-r sm:border-slate-200' : ''}`}>
+              className={`group flex gap-3 py-3 sm:px-5 ${i % 2 === 0 ? 'sm:border-r sm:border-slate-200' : ''}`}>
               <AuthorAvatar name={article.author} size="md" />
               <div className="min-w-0 flex-1">
                 <CategoryTag category={article.category} tone="gold" />
-                <h3 className="mt-1.5 font-serif text-lg italic leading-snug text-ink transition group-hover:text-gold">{article.title}</h3>
+                <h3 className="mt-1.5 font-serif text-[15px] italic leading-snug text-ink transition group-hover:text-gold">{article.title}</h3>
                 <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{article.author} · {article.date}</p>
               </div>
             </Link>
@@ -567,7 +570,7 @@ function OpinionSection({ articles }: { articles: Article[] }) {
 function CentralAsiaSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   return (
-    <section className={DARK_BG + ' py-16'}>
+    <section className={DARK_BG + ' py-8'}>
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader dark tone="lagoon" title="Central Asia Coverage" titleTo="/region/asia/central-asia"
           description="Strategic reporting from Kazakhstan, Uzbekistan, Kyrgyzstan, Tajikistan and Turkmenistan."
@@ -575,11 +578,11 @@ function CentralAsiaSection({ articles }: { articles: Article[] }) {
         <ArrowCarousel tone="lagoon" items={articles} renderCard={(article: Article) => (
           <Link to={`${articleUrl(article)}`} className="group block overflow-hidden rounded-xl border-t-2 border-lagoon bg-lagoon/[0.06] transition hover:-translate-y-1 hover:bg-lagoon/[0.12]">
             {article.image && (
-              <div className="aspect-[4/3] overflow-hidden">
+              <div className="aspect-[16/10] overflow-hidden">
                 <img src={cld(article.image, 600)} alt={article.title} className="h-full w-full object-cover transition group-hover:scale-105" />
               </div>
             )}
-            <div className="p-5">
+            <div className="p-3">
               <span className="text-[10px] font-black uppercase tracking-[0.14em] text-lagoon">Dispatch</span>
               <h3 className="mt-1.5 line-clamp-2 text-sm font-bold text-white">{article.title}</h3>
               <p className="mt-1.5 text-xs text-slate-500">{article.author} · {article.date}</p>
@@ -595,14 +598,14 @@ function KurultaiSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   const [lead, ...rest] = articles;
   return (
-    <section className="bg-white py-16">
+    <section className="bg-white py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader tone="navy" title="Kazakhstan 'Kurultai' Elections 2026" titleTo="/section/kazakhstan-kurultai-elections-2026"
           description="Full coverage of Kazakhstan's 2026 Kurultai elections — candidates, results and analysis."
         />
-        <div className="grid gap-8 lg:grid-cols-[1.6fr,1fr]">
+        <div className="grid gap-5 lg:grid-cols-[1.6fr,1fr]">
           <Link to={`${articleUrl(lead)}`} className="group relative overflow-hidden rounded-xl border border-primary/15">
-            <div className="aspect-[16/9] overflow-hidden lg:aspect-[16/10]">
+            <div className="h-[240px] w-full overflow-hidden sm:h-[280px] lg:h-full lg:min-h-[320px]">
               {lead.image
                 ? <img src={cld(lead.image, 1200)} alt={lead.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 : <div className="h-full w-full bg-slate-100" />}
@@ -611,15 +614,15 @@ function KurultaiSection({ articles }: { articles: Article[] }) {
             <span className="absolute left-6 top-6 rounded-full bg-primary px-3 py-1 text-[10.5px] font-black uppercase tracking-[0.14em] text-white">
               🗳️ Election Watch
             </span>
-            <div className="absolute inset-x-0 bottom-0 p-6 lg:p-8">
+            <div className="absolute inset-x-0 bottom-0 p-4 lg:p-5">
               <CategoryTag category={lead.category} dark tone="navy" />
-              <h3 className="mt-2 text-2xl font-bold leading-tight text-white lg:text-3xl">{lead.title}</h3>
+              <h3 className="mt-2  text-lg font-bold leading-snug text-white lg:text-[1.35rem]">{lead.title}</h3>
               {lead.subtitle && <p className="mt-2 max-w-xl text-sm text-white/70 line-clamp-2">{lead.subtitle}</p>}
               <p className="mt-3 text-xs text-white/50">{lead.author} · {lead.date}</p>
             </div>
           </Link>
-          <div className="flex flex-col rounded-xl border border-primary/15 bg-white px-6">
-            <p className="border-b border-slate-200 pb-3 pt-5 text-[11px] font-black uppercase tracking-[0.14em] text-primary/60">More Election Coverage</p>
+          <div className="flex flex-col rounded-xl border border-primary/15 bg-white px-4 py-3">
+            <p className="border-b border-slate-200 pb-2 pt-3 text-[11px] font-black uppercase tracking-[0.14em] text-primary/60">More Election Coverage</p>
             <div className="flex-1">
               {rest.slice(0, 4).map(article => (
                 <ListRow key={article.id} article={article} tone="navy" />
@@ -636,27 +639,27 @@ function NomadgamesSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   const [lead, ...rest] = articles;
   return (
-    <section className="bg-white py-16">
+    <section className="bg-white py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader tone="navy" title="World Nomad Games 2026" titleTo="/section/world-nomad-games-2026"
         />
-        <div className="grid gap-8 lg:grid-cols-[1.6fr,1fr]">
+        <div className="grid gap-5 lg:grid-cols-[1.6fr,1fr]">
           <Link to={`${articleUrl(lead)}`} className="group relative overflow-hidden rounded-xl border border-primary/15">
-            <div className="aspect-[16/9] overflow-hidden lg:aspect-[16/10]">
+            <div className="h-[240px] w-full overflow-hidden sm:h-[280px] lg:h-full lg:min-h-[320px]">
               {lead.image
                 ? <img src={cld(lead.image, 1200)} alt={lead.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 : <div className="h-full w-full bg-slate-100" />}
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
 
-            <div className="absolute inset-x-0 bottom-0 p-6 lg:p-8">
+            <div className="absolute inset-x-0 bottom-0 p-4 lg:p-5">
               <CategoryTag category={lead.category} dark tone="navy" />
-              <h3 className="mt-2 text-2xl font-bold leading-tight text-white lg:text-3xl">{lead.title}</h3>
+              <h3 className="mt-2  text-lg font-bold leading-snug text-white lg:text-[1.35rem]">{lead.title}</h3>
               {lead.subtitle && <p className="mt-2 max-w-xl text-sm text-white/70 line-clamp-2">{lead.subtitle}</p>}
               <p className="mt-3 text-xs text-white/50">{lead.author} · {lead.date}</p>
             </div>
           </Link>
-          <div className="flex flex-col rounded-xl border border-primary/15 bg-white px-6">
+          <div className="flex flex-col rounded-xl border border-primary/15 bg-white px-4 py-3">
             <div className="flex-1">
               {rest.slice(0, 4).map(article => (
                 <ListRow key={article.id} article={article} tone="navy" />
@@ -673,28 +676,28 @@ function TheNuclearQuestion({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   const [lead, ...rest] = articles;
   return (
-    <section className="bg-white py-16">
+    <section className="bg-white py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader tone="navy" title="The Nuclear Question" titleTo="/section/the-nuclear-question"
         />
-        <div className="grid gap-8 lg:grid-cols-[1.6fr,1fr]">
+        <div className="grid gap-5 lg:grid-cols-[1.6fr,1fr]">
           <Link to={`${articleUrl(lead)}`} className="group relative overflow-hidden rounded-xl border border-primary/15">
-            <div className="aspect-[16/9] overflow-hidden lg:aspect-[16/10]">
+            <div className="h-[240px] w-full overflow-hidden sm:h-[280px] lg:h-full lg:min-h-[320px]">
               {lead.image
                 ? <img src={cld(lead.image, 1200)} alt={lead.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 : <div className="h-full w-full bg-slate-100" />}
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
 
-            <div className="absolute inset-x-0 bottom-0 p-6 lg:p-8">
+            <div className="absolute inset-x-0 bottom-0 p-4 lg:p-5">
               <CategoryTag category={lead.category} dark tone="navy" />
-              <h3 className="mt-2 text-2xl font-bold leading-tight text-white lg:text-3xl">{lead.title}</h3>
+              <h3 className="mt-2  text-lg font-bold leading-snug text-white lg:text-[1.35rem]">{lead.title}</h3>
               {lead.subtitle && <p className="mt-2 max-w-xl text-sm text-white/70 line-clamp-2">{lead.subtitle}</p>}
               <p className="mt-3 text-xs text-white/50">{lead.author} · {lead.date}</p>
             </div>
           </Link>
-          <div className="flex flex-col rounded-xl border border-primary/15 bg-white px-6">
-            <p className="border-b border-slate-200 pb-3 pt-5 text-[11px] font-black uppercase tracking-[0.14em] text-primary/60">More Nuclear Coverage</p>
+          <div className="flex flex-col rounded-xl border border-primary/15 bg-white px-4 py-3">
+            <p className="border-b border-slate-200 pb-2 pt-3 text-[11px] font-black uppercase tracking-[0.14em] text-primary/60">More Nuclear Coverage</p>
             <div className="flex-1">
               {rest.slice(0, 4).map(article => (
                 <ListRow key={article.id} article={article} tone="navy" />
@@ -711,7 +714,7 @@ function EuropeSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   const [lead, ...rest] = articles;
   return (
-    <section className="bg-white py-16">
+    <section className="bg-white py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader tone="navy" title="Europe" titleTo="/region/europe"
           description="Western, Eastern, Northern and Southern Europe — diplomacy, security and economics."
@@ -719,10 +722,10 @@ function EuropeSection({ articles }: { articles: Article[] }) {
         {rest.length === 0 ? (
           <LeadHorizontalCard article={lead} tone="navy" imageWidth="sm:w-1/2" big />
         ) : (
-          <div className="grid items-start gap-8 lg:grid-cols-[1.5fr,1fr]">
+          <div className="grid items-start gap-5 lg:grid-cols-[1.5fr,1fr]">
             <LeadHorizontalCard article={lead} tone="navy" imageWidth="sm:w-[45%]" big />
-            <div className="rounded-xl border border-primary/15 bg-white px-6">
-              <p className="border-b border-slate-200 pb-3 pt-5 text-[11px] font-black uppercase tracking-[0.14em] text-primary/60">Briefing</p>
+            <div className="rounded-xl border border-primary/15 bg-white px-4 py-3">
+              <p className="border-b border-slate-200 pb-2 pt-3 text-[11px] font-black uppercase tracking-[0.14em] text-primary/60">Briefing</p>
               {rest.slice(0, 4).map(article => (
                 <ListRow key={article.id} article={article} tone="navy" showThumb={false} />
               ))}
@@ -739,7 +742,7 @@ function RussiaSection({ articles }: { articles: Article[] }) {
   const [lead, ...rest] = articles;
   const side = rest.slice(0, 4);
   return (
-    <section className="bg-soft py-16">
+    <section className="bg-soft py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader tone="crimson" title="Russia" titleTo="/region/russia"
           description="Strategic reporting, politics, diplomacy and economic coverage from Russia."
@@ -747,10 +750,10 @@ function RussiaSection({ articles }: { articles: Article[] }) {
         {side.length === 0 ? (
           <LeadHorizontalCard article={lead} tone="crimson" imageWidth="sm:w-1/2" big />
         ) : (
-          <div className="grid items-start gap-8 xl:grid-cols-[1.6fr,420px]">
+          <div className="grid items-start gap-5 xl:grid-cols-[1.6fr,420px]">
             <LeadHorizontalCard article={lead} tone="crimson" imageWidth="sm:w-[42%]" big />
-            <div className="rounded-xl border border-accent/15 bg-white px-6">
-              <p className="border-b border-slate-200 pb-3 pt-5 text-[11px] font-black uppercase tracking-[0.14em] text-accent/60">More From Russia</p>
+            <div className="rounded-xl border border-accent/15 bg-white px-4 py-3">
+              <p className="border-b border-slate-200 pb-2 pt-3 text-[11px] font-black uppercase tracking-[0.14em] text-accent/60">More From Russia</p>
               {side.map(article => (
                 <ListRow key={article.id} article={article} tone="crimson" />
               ))}
@@ -770,7 +773,7 @@ function TashkentSection({ articles }: { articles: Article[] }) {
 
   const LeadCard = (
     <Link to={`${articleUrl(lead)}`} className="group relative block overflow-hidden rounded-xl">
-      <div className={`overflow-hidden ${hasRest ? 'aspect-[16/9] max-h-[360px]' : 'aspect-[21/9] max-h-[420px]'}`}>
+      <div className={`overflow-hidden ${hasRest ? 'h-[240px] sm:h-[280px] lg:h-full lg:min-h-[300px]' : 'h-[240px] lg:h-[300px]'}`}>
         {lead.image
           ? <img src={cld(lead.image, 1200)} alt={lead.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
           : <div className="h-full w-full bg-slate-800" />
@@ -778,9 +781,9 @@ function TashkentSection({ articles }: { articles: Article[] }) {
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
       <div className="absolute left-0 top-0 h-full w-1 bg-gold" />
-      <div className={`absolute bottom-0 left-0 right-0 p-6 ${!hasRest ? 'lg:p-8' : ''}`}>
+      <div className={`absolute bottom-0 left-0 right-0 p-4 ${!hasRest ? 'lg:p-5' : ''}`}>
         <CategoryTag category={lead.category} dark tone="gold" />
-        <h3 className={`mt-2 font-bold leading-tight text-white ${hasRest ? 'text-xl lg:text-2xl' : 'text-2xl lg:text-3xl max-w-2xl'}`}>{lead.title}</h3>
+        <h3 className={`mt-2 font-bold leading-tight text-white ${hasRest ? 'text-base lg:text-lg' : 'text-lg lg:text-xl max-w-2xl'}`}>{lead.title}</h3>
         {lead.subtitle && <p className={`mt-1.5 text-sm text-white/60 line-clamp-2 ${!hasRest ? 'max-w-xl' : ''}`}>{lead.subtitle}</p>}
         <p className="mt-2.5 text-xs text-white/40">{lead.author} · {lead.date}</p>
       </div>
@@ -788,7 +791,7 @@ function TashkentSection({ articles }: { articles: Article[] }) {
   );
 
   return (
-    <section className={DARK_BG + ' py-16'}>
+    <section className={DARK_BG + ' py-8'}>
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <SideHeader dark tone="gold" title="Tashkent" titleTo="/section/tashkent" action={<CoverageLink to="/section/tashkent" dark tone="gold" />} />
 
@@ -833,7 +836,7 @@ function CaucasusSection({ armenia, georgia, azerbaijan }: { armenia: Article[];
   if (countries.length === 0) return null;
 
   return (
-    <section className={DARK_BG + ' py-16'}>
+    <section className={DARK_BG + ' py-8'}>
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader dark tone="lagoon" title="Caucasus Coverage" titleTo="/region/caucasus"
           description="Strategic reporting from Armenia, Georgia and Azerbaijan."
@@ -866,16 +869,16 @@ function AviationSection({ articles }: { articles: Article[] }) {
   const MainCard = (
     <Link to={`${articleUrl(main)}`}
       className="group relative block overflow-hidden rounded-xl border border-azure/20 shadow-sm">
-      <div className={`overflow-hidden ${hasRest ? 'aspect-[16/9] max-h-[360px]' : 'aspect-[21/9] max-h-[420px]'}`}>
+      <div className={`overflow-hidden ${hasRest ? 'h-[240px] sm:h-[280px] lg:h-full lg:min-h-[300px]' : 'h-[240px] lg:h-[300px]'}`}>
         {main.image
           ? <img src={cld(main.image, 1400)} alt={main.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
           : <div className="h-full w-full bg-slate-200" />
         }
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-      <div className={`absolute bottom-0 left-0 right-0 p-6 ${!hasRest ? 'lg:p-8' : ''}`}>
+      <div className={`absolute bottom-0 left-0 right-0 p-4 ${!hasRest ? 'lg:p-5' : ''}`}>
         <CategoryTag category={main.category} dark tone="azure" />
-        <h3 className={`mt-2 font-bold leading-tight text-white ${hasRest ? 'text-xl lg:text-2xl' : 'text-2xl lg:text-3xl max-w-2xl'}`}>{main.title}</h3>
+        <h3 className={`mt-2 font-bold leading-tight text-white ${hasRest ? 'text-base lg:text-lg' : 'text-lg lg:text-xl max-w-2xl'}`}>{main.title}</h3>
         {main.subtitle && <p className={`mt-1.5 text-sm text-white/75 ${!hasRest ? 'max-w-xl line-clamp-2' : ''}`}>{main.subtitle}</p>}
         <p className="mt-2.5 text-xs text-white/50">{main.author} · {main.date}</p>
       </div>
@@ -883,7 +886,7 @@ function AviationSection({ articles }: { articles: Article[] }) {
   );
 
   return (
-    <section className="bg-white py-16">
+    <section className="bg-white py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <SideHeader tone="azure" title="Aviation" titleTo="/section/aviation"  />
 
@@ -917,7 +920,7 @@ function AviationSection({ articles }: { articles: Article[] }) {
 function HiddenHistoriesSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   return (
-    <section className="bg-soft py-16">
+    <section className="bg-soft py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader tone="gold" title="Hidden Histories / Stories" titleTo="/section/hidden-histories"
           description="Untold stories and forgotten chapters resurfaced — the histories that shaped today, rediscovered."
@@ -925,7 +928,7 @@ function HiddenHistoriesSection({ articles }: { articles: Article[] }) {
         <ArrowCarousel tone="gold" items={articles} renderCard={(article: Article) => (
           <Link to={`${articleUrl(article)}`}
             className="group relative block overflow-hidden rounded-xl border border-gold/25 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-            <div className="relative aspect-[4/3] overflow-hidden">
+            <div className="relative aspect-[16/10] overflow-hidden">
               {article.image
                 ? <img
                     src={cld(article.image, 600)}
@@ -936,7 +939,7 @@ function HiddenHistoriesSection({ articles }: { articles: Article[] }) {
                 : <div className="h-full w-full bg-slate-100" />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/0 to-transparent" />
             </div>
-            <div className="p-5">
+            <div className="p-3">
               <CategoryTag category={article.category} tone="gold" />
               <h3 className="mt-1.5 line-clamp-2 text-sm font-bold leading-snug text-ink">{article.title}</h3>
               <p className="mt-1.5 text-xs text-slate-400">{article.author} · {article.date}</p>
@@ -951,7 +954,7 @@ function HiddenHistoriesSection({ articles }: { articles: Article[] }) {
 function DiplomaticCornerSection({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
   return (
-    <section className={DARK_BG + ' py-16'}>
+    <section className={DARK_BG + ' py-8'}>
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <CenterHeader dark tone="navy" title="Geopolitical Dispatch" titleTo="/section/geopolitical-dispatch"
           description="In-depth diplomatic analysis, treaties, negotiations and foreign policy insights."
@@ -959,11 +962,11 @@ function DiplomaticCornerSection({ articles }: { articles: Article[] }) {
         <ArrowCarousel tone="navy" items={articles} renderCard={(article: Article) => (
           <Link to={`${articleUrl(article)}`} className="group block overflow-hidden rounded-xl border border-primary/25 bg-primary/[0.08] transition hover:-translate-y-1 hover:bg-primary/[0.15]">
             {article.image && (
-              <div className="relative aspect-[4/3] overflow-hidden">
+              <div className="relative aspect-[16/10] overflow-hidden">
                 <img src={cld(article.image, 600)} alt={article.title} className="h-full w-full object-cover opacity-90 transition group-hover:scale-105" />
               </div>
             )}
-            <div className="p-5">
+            <div className="p-3">
               <CategoryTag category={article.category} dark tone="navy" />
               <h3 className="mt-1 line-clamp-2 text-sm font-bold text-white">{article.title}</h3>
               <p className="mt-1.5 text-xs text-slate-500">{article.author} · {article.date}</p>
@@ -1047,7 +1050,7 @@ function MultiLanguageSection({ articles }: { articles: Article[] }) {
   const shown = (active === 'all' ? items : items.filter(i => i.lang === active)).slice(0, 9);
 
   return (
-    <section className="bg-white py-12">
+    <section className="bg-white py-8">
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-3">
@@ -1163,7 +1166,7 @@ export function HomePage() {
     <div>
       <Hero worldArticles={feed.world} />
 
-      <section className="mx-auto max-w-7xl px-4 py-10 lg:px-6">
+      <section className="mx-auto max-w-7xl px-4 py-5 lg:px-6">
         <AdBanner identifier="homepage-banner-1" />
       </section>
 
