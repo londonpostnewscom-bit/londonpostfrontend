@@ -132,7 +132,7 @@ export function AdBanner({ vertical = false, identifier }: { vertical?: boolean;
     }
   }, [identifier, vertical]);
 
-  const isVertical = banner?.isVertical ?? vertical;
+ const isVertical = identifier ? vertical : (banner?.isVertical ?? vertical);
 
   useEffect(() => {
     const url = banner?.imageUrl;
